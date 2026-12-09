@@ -1,0 +1,29 @@
+# Keil MDK / arm-none-eabi 编译产物
+Objects/
+Listings/
+Output/
+DebugConfig/
+RTE/
+*.o
+*.d
+*.crf
+*.axf
+*.elf
+*.hex
+*.bin
+*.lst
+*.map
+*.dep
+*.htm
+*.lnp
+*.sct
+*.build_log.htm
+*.uvguix.*
+*.uvoptx
+*.bak
+
+# 其他
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
