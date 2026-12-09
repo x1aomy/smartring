@@ -1,0 +1,6 @@
+<<<<<<< HEAD
+mingyu ,666
+=======
+mingyu ,666
+>>>>>>> 1bb5da020fba05dfb2136137f762f830500434ae
+neimenggu ,china
