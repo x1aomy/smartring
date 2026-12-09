@@ -1,6 +1,0 @@
-<<<<<<< HEAD
-hello world 666
-=======
-hello world 666
->>>>>>> 1bb5da020fba05dfb2136137f762f830500434ae
-tongliao ,menggu ,china
