@@ -1,48 +1,39 @@
-# 指南者 USART1 串口反馈示例
+# 指南者 七色轮流灯（每种 500ms）+ 蜂鸣器
 
-基于原理图 `野火_指南者原理图_2020-05-06`：主控 STM32F103VET6，
-板载 CH340G 把 USB 口转成串口，接到 **USART1（PA9=TX、PA10=RX）**。
+按原理图 `野火_指南者原理图_2020-05-06` 生成。SysTick 10µs 计数时基。
 
-## 串口参数
+## 行为
 
-- 波特率 **115200**，8 数据位，1 停止位，无校验
-- 串口助手请勾选“发送新行”（命令以回车换行结尾）
+- 上电：RGB 全灭，蜂鸣器不响
+- K1 第 1 次按：启动七色轮流，每种颜色**稳定亮 500ms**，无熄灭间隔，循环：
+  绿 → 蓝 → 红 → 青(绿+蓝) → 品红(红+蓝) → 黄(红+绿) → 白(三色) → 回到绿
+- K1 再按一次：停止并熄灭；再按又从绿色开始轮流
+- K2 每按一次：蜂鸣器短鸣 200ms；蜂鸣期间灯仍继续轮流
 
-## 命令（大小写不敏感）
+没有闪烁节奏，也没有颜色之间的熄灭间隔。颜色顺序和 500ms 时长在 `bsp_rhythm.c` 的 `s_colors[]` 与 `COLOR_STEP_MS` 中修改。
 
-| 命令 | 作用 |
-|---|---|
-| `?` / `HELP` | 打印帮助 |
-| `PING` | 回复 `PONG` |
-| `ECHO <文本>` | 原样回显文本 |
-| `STATUS` | 运行时间、接收字节数、灯/蜂鸣器状态 |
-| `AUTO <毫秒>` | 周期上报间隔，`0` 关闭，默认 2000ms |
-| `LED OFF\|RED\|GREEN\|BLUE\|YELLOW\|CYAN\|MAGENTA\|WHITE` | 控制板载 RGB 灯 |
-| `BEEP ON\|OFF` | 控制蜂鸣器 |
-| 其他任意文本 | 以 `ECHO: 原文` 返回 |
+## 10µs 时基
 
-示例：发送 `LED RED` 红灯亮并回 `OK: LED=RED`；发送 `hello` 回 `ECHO: hello`。
+- `SysTick_Config(SystemCoreClock / 100000)`：72MHz 时重装值 719
+- `Tick_GetUs10()` 为原始计数；500ms = 5000 个 10µs tick
+- K2 蜂鸣 200ms、按键消抖 20ms 也由 10µs 计数换算
 
-## 引脚与中断
+## 原理图引脚
 
-- `PA9=USART1_TX`、`PA10=USART1_RX`，中断 `USART1_IRQn` 在 `stm32f10x_it.c` 中调用 `USART1_RX_ISR()`
-- `TIM2_IRQn`：1ms 时基，用于运行时间和周期上报
 - `PB5=R`、`PB0=G`、`PB1=B`，共阳极，**低电平亮**
+- `K1=PA0`、`K2=PC13`，**按下高电平**
 - `BEEP=PA8`，**高电平响**
 
-## 本目录文件
+## 中断
 
-- `main.c`：初始化后循环调用 `USART1_Feedback_Process()`
-- `bsp_usart.c/.h`：USART1 初始化、环形缓冲接收、命令解析、周期上报
-- `stm32f10x_it.c`：加入 `USART1_IRQHandler`
-- `SerialFeedback.hex`：Keil 编译通过的固件，可直接烧录（已按最新版本重新生成）
-- `_bak_standalone_usart_20261214/`：旧版独立式 `main.c` 与旧 hex 的备份
+- `SysTick`：10µs 时基
+- `EXTI0`：PA0/K1 启动/停止轮流
+- `EXTI15_10`：PC13/K2 触发蜂鸣
+- `USART1`：保留原串口工程中断服务，主程序未启用串口
 
-工程文件已加入 `stm32f10x_usart.c`、`bsp_usart.c`、`bsp_color.c`，
-并移除了工程里已不存在的 `bsp_rhythm.c` 引用。
-`main.c` 只做初始化 + 主循环，`USART1_IRQHandler` 只在 `stm32f10x_it.c` 中定义一次，
-避免旧版 `main.c` 与中断文件重复定义导致链接失败。
-Keil 工程 linker 的 Misc controls 已设为 `--entry Reset_Handler`，
-避免默认 `--entry 0x08000000` 引起的 L6204E 链接错误。
-`build_usart.log` 是最后一次编译日志，`build_verify.log` / `build_toolchain.log`
-是命令行重新编译、链接、生成 hex 的验证记录（0 Error）。
+## 文件
+
+`main.c`、`stm32f10x_it.c`、`bsp_tick.c/.h`、`bsp_rgbled.c/.h`、
+`bsp_exti_key.c/.h`、`bsp_beep.c/.h`、`bsp_rhythm.c/.h`
+
+上一版（七种闪烁节奏、亮 500ms）备份在 `User\_bak_500ms_rhythm_20261215\`。
